@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+.env.*
+*.pt
+*.pth
+*.engine
+*.onnx
+data/videos/*
+data/images/*
+outputs/*
+logs/*
