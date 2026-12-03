@@ -12,3 +12,6 @@ data/videos/*
 data/images/*
 outputs/*
 logs/*
+models/Primary_Detector/cal_trt.bin
+*.onnx
+*.bin
