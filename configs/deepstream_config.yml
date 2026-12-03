@@ -1,0 +1,21 @@
+project:
+  name: DeepStream Video Analytics
+  version: 1.0
+
+deepstream:
+  version: "8.0"
+  input: "data/videos/input.mp4"
+  output: "outputs/processed_video.mp4"
+
+analytics:
+  detection: true
+  tracking: true
+  display_bounding_boxes: true
+
+classes:
+  - person
+  - bicycle
+  - car
+  - motorcycle
+  - bus
+  - truck
