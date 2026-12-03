@@ -1,3 +1,6 @@
 numpy
 opencv-python
 PyYAML
+fastapi
+uvicorn[standard]
+pymongo

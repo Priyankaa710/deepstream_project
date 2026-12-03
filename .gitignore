@@ -15,3 +15,9 @@ logs/*
 models/Primary_Detector/cal_trt.bin
 *.onnx
 *.bin
+
+# MediaMTX local binaries and generated certificates
+tools/mediamtx
+tools/*.tar.gz
+tools/auto.key
+tools/auto.crt
