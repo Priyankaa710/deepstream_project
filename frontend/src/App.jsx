@@ -73,6 +73,18 @@ function App() {
           </div>
         </section>
 
+        <section className="panel live-camera">
+          <h3>Live Camera Feed</h3>
+          <div className="video-container">
+            <iframe
+              src="http://localhost:8889/traffic"
+              title="Live Traffic Camera"
+              allow="autoplay; fullscreen"
+              allowFullScreen
+            />
+          </div>
+        </section>
+
         <section className="analytics">
           <div className="panel">
             <h3>Object Class Metrics</h3>

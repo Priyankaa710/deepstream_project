@@ -1,135 +1,277 @@
-# AI-Based Real-Time Traffic Monitoring System
+# 🚦 AI-Based Real-Time Traffic Monitoring System
 
-## Project Overview
-A real-time traffic monitoring pipeline built using NVIDIA DeepStream SDK 8.0, TrafficCamNet, MediaMTX, PostgreSQL, FastAPI, and React.
+A real-time computer vision application that analyzes traffic video, detects and tracks road objects, and presents detection information through a web dashboard.
 
-The system ingests traffic video through RTSP, performs GPU-based object detection, and provides a dashboard for viewing recorded detection events.
+Built with **NVIDIA DeepStream 8.0, TrafficCamNet, FastAPI, PostgreSQL, React and MediaMTX**.
 
-## Technology Stack
-- NVIDIA DeepStream SDK 8.0
-- TrafficCamNet and TensorRT
-- NVIDIA GPU, CUDA
-- Docker and WSL2
-- Ubuntu 24.04
-- Python 3.12
-- MediaMTX and FFmpeg
-- FastAPI
-- PostgreSQL
-- React and Vite
-- Git and GitHub
+---
 
-## Features
-1. RTSP video ingestion using MediaMTX.
-2. Traffic object detection using NVIDIA TrafficCamNet.
-3. Bounding-box visualization.
-4. DeepStream tracking configuration using IOU tracker.
-5. Annotated video output configuration.
-6. FastAPI REST API.
-7. PostgreSQL detection event storage.
-8. React dashboard with detection metrics and recent events.
+## 📌 Project Overview
 
-## Supported TrafficCamNet Classes
-- Car
-- Bicycle
-- Person
-- Road sign
+This project demonstrates an end-to-end traffic analytics pipeline.
 
-Note: The configured TrafficCamNet model detects these four classes. It is not a dedicated helmet or vehicle-colour classification model.
+A traffic video is streamed over RTSP and processed by NVIDIA DeepStream. The pipeline detects road objects and tracks them across frames. Detection metadata is sent to a FastAPI backend and stored in PostgreSQL. A React dashboard displays the available detection information and live input stream.
 
-## Project Structure
-- backend/       FastAPI backend
-- configs/       DeepStream and tracker configurations
-- frontend/      React dashboard
-- models/        Local inference models (not committed)
-- outputs/       Generated video output (not committed)
-- tools/         MediaMTX local binaries (not committed)
+The goal is to bring video processing, backend services, database storage and frontend visualization together in one application.
 
-## Requirements
-- Ubuntu 24.04 on WSL2
-- Docker Engine
-- NVIDIA GPU with working WSL GPU support
+## 🏗️ System Architecture
+
+```text
+       Traffic Video
+             |
+             v
+       FFmpeg Publisher
+             |
+             v
+          MediaMTX
+             |
+             v
+    NVIDIA DeepStream 8.0
+      |              |
+      |              v
+      |        Object Tracking
+      |              |
+      v              v
+       Detection Metadata
+             |
+             v
+         FastAPI
+             |
+             v
+        PostgreSQL
+             |
+             v
+       React Dashboard
+
+    Annotated RTSP Output
+       (/annotated)
+    Configured - Pending Verification
+```
+
+## ✨ Key Features
+
+- RTSP-based traffic video ingestion.
+- Vehicle and road-object detection using TrafficCamNet.
+- Object tracking using the IOU tracker.
+- Detection metadata extraction.
+- Confidence score and track ID information.
+- Estimated vehicle colour information.
+- REST API built with FastAPI.
+- Detection event storage using PostgreSQL.
+- React-based dashboard for viewing detection information.
+- MediaMTX integration for RTSP streaming.
+
+## 🧰 Technology Stack
+
+| Component | Technology |
+|---|---|
+| Video Analytics | NVIDIA DeepStream 8.0 |
+| Object Detection | TrafficCamNet |
+| Inference Engine | TensorRT |
+| Video Pipeline | GStreamer, OpenCV |
+| Object Tracking | IOU Tracker |
+| Streaming Server | MediaMTX |
+| Video Publisher | FFmpeg |
+| Backend | Python, FastAPI |
+| Database | PostgreSQL |
+| Frontend | React, Vite |
+| Containerization | Docker |
+| Development Environment | Ubuntu 24.04, WSL2 |
+
+## 📂 Project Structure
+
+```text
+deepstream_project/
+├── backend/
+│   └── main.py
+├── configs/
+│   ├── config_infer_primary.txt
+│   └── config_tracker_IOU.yml
+├── database/
+│   └── schema.sql
+├── frontend/
+│   ├── src/
+│   └── package.json
+├── models/
+│   └── Primary_Detector/
+├── src/
+│   └── deepstream_metadata.py
+├── tools/
+│   └── mediamtx.yml
+├── data/
+│   └── videos/
+├── requirements.txt
+├── Dockerfile.pyds
+└── README.md
+```
+
+## ⚙️ Prerequisites
+
+Make sure the following tools and components are available:
+
+- Ubuntu 24.04 running through WSL2
+- NVIDIA GPU with compatible drivers
 - NVIDIA Container Toolkit
-- DeepStream 8.0 container image
-- Python 3.12
+- Docker
+- DeepStream 8.0 container environment
+- Python 3
 - Node.js and npm
 - PostgreSQL
+- FFmpeg
+- MediaMTX
 
-## Database Setup
-Create a PostgreSQL database named traffic_monitoring and configure the detection_events table.
+## 🚀 Setup and Installation
 
-Set the database connection string in the project-root .env file:
+### 1. Clone the Repository
 
-DATABASE_URL=postgresql://traffic_app:YOUR_PASSWORD@localhost:5432/traffic_monitoring
+```bash
+git clone https://github.com/Priyankaa710/deepstream_project.git
+cd deepstream_project
+```
 
-Do not commit .env or database credentials.
+### 2. Set Up Python Environment
 
-## Run Backend
-Activate the Python environment:
-
+```bash
+python3 -m venv .venv
 source .venv/bin/activate
+pip install --upgrade pip
+pip install -r requirements.txt
+```
 
-Start the API:
+### 3. Configure the Database
 
+Create a `.env` file in the project root:
+
+```env
+DATABASE_URL=postgresql://traffic_app:YOUR_PASSWORD@localhost:5432/traffic_monitoring
+```
+
+Replace `YOUR_PASSWORD` with your PostgreSQL password.
+
+Create the database table:
+
+```bash
+psql -U traffic_app -d traffic_monitoring -f database/schema.sql
+```
+
+### 4. Start the Backend
+
+From the project root:
+
+```bash
+source .venv/bin/activate
 uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload
+```
 
-API documentation:
-http://localhost:8000/docs
+Backend URL: `http://localhost:8000`
 
-Health endpoint:
-http://localhost:8000/health
+API documentation: `http://localhost:8000/docs`
 
-Detection endpoints:
-- GET /detections
-- POST /detections
+### 5. Start MediaMTX
 
-## Run MediaMTX and RTSP Publisher
-Start MediaMTX using the local configuration and publish a video using FFmpeg.
+Open another terminal:
 
-RTSP URL:
-rtsp://localhost:8554/traffic
+```bash
+cd ~/deepstream_project
+./tools/mediamtx ./tools/mediamtx.yml
+```
 
-## Run DeepStream
-Run the DeepStream container with GPU access:
+### 6. Publish the Traffic Video
 
-docker run --rm -it \
-  --device=nvidia.com/gpu=all \
-  --add-host=host.docker.internal:host-gateway \
-  -e LD_LIBRARY_PATH=/usr/lib/wsl/drivers/nvhm.inf_amd64_3cb6b4743249e01c \
-  -v "$PWD:/workspace" \
-  nvcr.io/nvidia/deepstream:8.0-triton-multiarch \
-  deepstream-app -c /workspace/configs/deepstream_rtsp.txt
+Open another terminal and run:
 
-## Run React Dashboard
-Open a second terminal:
+```bash
+cd ~/deepstream_project
 
-cd frontend
+ffmpeg -re -stream_loop -1 \
+-i data/videos/sample_720p.mp4 \
+-c:v libx264 -preset ultrafast -tune zerolatency \
+-pix_fmt yuv420p -an \
+-f rtsp -rtsp_transport tcp \
+rtsp://127.0.0.1:8554/traffic
+```
+
+### 7. Run the DeepStream Pipeline
+
+Run the configured DeepStream pipeline using the project's Docker image, GPU access and configuration files.
+
+Input RTSP stream:
+
+```text
+rtsp://host.docker.internal:8554/traffic
+```
+
+### 8. Start the React Dashboard
+
+Open another terminal:
+
+```bash
+cd ~/deepstream_project/frontend
 npm install
 npm run dev
+```
 
-Open the Vite URL displayed in the terminal, normally:
+Open the dashboard in your browser:
+
+```text
 http://localhost:5173
+```
 
-The dashboard retrieves detection records from the FastAPI backend and refreshes periodically.
+## 🔌 API Endpoints
 
-## Verification Performed
-- NVIDIA GPU access from WSL2 and Docker.
-- DeepStream 8.0 model loading and inference pipeline startup.
-- MediaMTX RTSP stream verified at 1280x720, approximately 30 FPS.
-- Tracker library initialization.
-- PostgreSQL connection and health endpoint.
-- Detection insertion and retrieval through FastAPI.
-- React dashboard displaying database records.
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/health` | Check backend and database health |
+| POST | `/detections` | Receive detection metadata |
+| GET | `/detections` | Retrieve stored detection records |
 
-## Current Limitations
-- DeepStream metadata is not yet automatically forwarded to FastAPI/PostgreSQL. API and database insertion have been tested separately.
-- Vehicle colour classification is not implemented.
-- Line-crossing vehicle counting is not implemented.
-- The dashboard displays stored detection events; it does not currently embed a live camera stream.
-- A finalized MP4 output should be verified after a graceful DeepStream shutdown.
+Interactive API documentation:
 
-## Future Improvements
-- Connect DeepStream metadata to the FastAPI backend.
-- Implement vehicle colour classification.
-- Implement line-crossing analytics and vehicle counts.
-- Add a live camera stream to the dashboard.
-- Add traffic analytics, alerts, and reporting.
+`http://localhost:8000/docs`
+
+## 📊 Detection Information
+
+The pipeline is designed to work with detection metadata such as:
+
+- Object or vehicle class
+- Detection confidence
+- Estimated vehicle colour
+- Tracking ID
+- Camera ID
+- Detection timestamp
+
+## 🔍 Current Implementation Status
+
+| Module | Status |
+|---|---|
+| RTSP video ingestion | Implemented |
+| DeepStream inference setup | Implemented |
+| TrafficCamNet model loading | Verified |
+| IOU object tracking configuration | Implemented |
+| Metadata extraction and API integration | Implemented |
+| PostgreSQL event storage | Implemented |
+| React dashboard | Implemented |
+| Annotated RTSP output | Configured, pending verification |
+
+## ⚠️ Current Scope and Limitations
+
+- The dashboard currently displays the input RTSP stream.
+- Annotated video output and bounding-box display still require verification.
+- Vehicle speed estimation and line-crossing analytics are not implemented.
+- The current TrafficCamNet model is intended for traffic-object detection; it is not a helmet-detection model.
+
+## 🔐 Configuration and Security
+
+- Store database credentials in the local `.env` file.
+- Do not commit passwords, certificates, model weights or private video files.
+- Local environment files and generated files should remain excluded through `.gitignore`.
+
+## 👩‍💻 Author
+
+**Priyanka Nagare**
+
+GitHub: [Priyankaa710](https://github.com/Priyankaa710)
+
+---
+
+*Developed as a real-time computer vision and traffic analytics project using NVIDIA DeepStream.*

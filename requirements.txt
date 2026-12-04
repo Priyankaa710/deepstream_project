@@ -4,3 +4,6 @@ PyYAML
 fastapi
 uvicorn[standard]
 pymongo
+
+psycopg[binary]
+python-dotenv

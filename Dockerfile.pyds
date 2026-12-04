@@ -4,3 +4,6 @@ COPY tools/pyds/pyds-1.2.2-cp312-cp312-linux_x86_64.whl /tmp/pyds-1.2.2-cp312-cp
 
 RUN python3 -m pip install --no-deps /tmp/pyds-1.2.2-cp312-cp312-linux_x86_64.whl \
     && rm /tmp/pyds-1.2.2-cp312-cp312-linux_x86_64.whl
+
+# Install OpenCV for vehicle colour classification
+RUN python3 -m pip install --no-cache-dir --no-deps opencv-python-headless==4.10.0.84

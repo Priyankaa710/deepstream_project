@@ -23,3 +23,10 @@ tools/auto.key
 tools/auto.crt
 tools/pyds/*.whl
 tools/pyds/
+
+# Local certificates, logs and temporary backups
+auto.key
+auto.crt
+*.log
+*.backup
+src/*_backup.py
