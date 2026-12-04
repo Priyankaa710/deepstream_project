@@ -1,0 +1,6 @@
+FROM nvcr.io/nvidia/deepstream:8.0-triton-multiarch
+
+COPY tools/pyds/pyds-1.2.2-cp312-cp312-linux_x86_64.whl /tmp/pyds-1.2.2-cp312-cp312-linux_x86_64.whl
+
+RUN python3 -m pip install --no-deps /tmp/pyds-1.2.2-cp312-cp312-linux_x86_64.whl \
+    && rm /tmp/pyds-1.2.2-cp312-cp312-linux_x86_64.whl
