@@ -139,3 +139,12 @@ config-file=/workspace/configs/config_infer_primary.txt
 
 [tests]
 file-loop=0
+
+[tracker]
+enable=1
+tracker-width=640
+tracker-height=384
+gpu-id=0
+ll-lib-file=/opt/nvidia/deepstream/deepstream/lib/libnvds_nvmultiobjecttracker.so
+ll-config-file=/workspace/configs/config_tracker_IOU.yml
+display-tracking-id=1

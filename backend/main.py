@@ -1,29 +1,46 @@
+import os
+from datetime import datetime, timezone
+
+import psycopg
+from psycopg.rows import dict_row
+from dotenv import load_dotenv
 from fastapi import FastAPI
 from pydantic import BaseModel
-from datetime import datetime
-from pymongo import MongoClient
 
-# Connect to MongoDB
-client = MongoClient("mongodb://localhost:27017/")
+# Load database credentials from .env
+load_dotenv()
+DATABASE_URL = os.getenv("DATABASE_URL")
 
-# Select database and collection
-db = client["traffic_monitoring"]
-detections_collection = db["detections"]
-
-# Create FastAPI application
 app = FastAPI(
     title="AI Traffic Monitoring System",
-    description="Backend API for DeepStream traffic detection",
-    version="1.0.0"
+    description="DeepStream vehicle analytics API",
+    version="2.0.0"
 )
 
-# Define detection data structure
+
+# Connect to PostgreSQL
+def get_connection():
+    if not DATABASE_URL:
+        raise RuntimeError("DATABASE_URL is not configured")
+
+    return psycopg.connect(
+        DATABASE_URL,
+        row_factory=dict_row
+    )
+
+
+# Detection data received by the API
 class Detection(BaseModel):
     vehicle_type: str
     confidence: float
-    timestamp: datetime
+    timestamp: datetime | None = None
+    vehicle_color: str | None = None
+    track_id: int | None = None
+    event_type: str = "detection"
+    direction: str | None = None
+    camera_id: str | None = None
 
-# Home API
+
 @app.get("/")
 def home():
     return {
@@ -31,40 +48,79 @@ def home():
         "status": "success"
     }
 
-# Health check API
+
+# Check PostgreSQL connection
 @app.get("/health")
 def health_check():
     try:
-        client.admin.command("ping")
-        return {"status": "healthy", "database": "connected"}
-    except Exception as error:
-        return {"status": "unhealthy", "error": str(error)}
+        with get_connection() as conn:
+            conn.execute("SELECT 1")
 
-# Save detection in MongoDB
+        return {
+            "status": "healthy",
+            "database": "PostgreSQL connected"
+        }
+
+    except Exception as error:
+        return {
+            "status": "unhealthy",
+            "error": str(error)
+        }
+
+
+# Save a detection event in PostgreSQL
 @app.post("/detections")
 def add_detection(detection: Detection):
 
-    result = detections_collection.insert_one(
-        detection.model_dump()
-    )
+    detected_at = detection.timestamp or datetime.now(timezone.utc)
+
+    with get_connection() as conn:
+        result = conn.execute(
+            """
+            INSERT INTO detection_events
+            (object_class, confidence, vehicle_color, track_id,
+             event_type, direction, camera_id, detected_at)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+            RETURNING id
+            """,
+            (
+                detection.vehicle_type,
+                detection.confidence,
+                detection.vehicle_color,
+                detection.track_id,
+                detection.event_type,
+                detection.direction,
+                detection.camera_id,
+                detected_at
+            )
+        )
+
+        record = result.fetchone()
 
     return {
         "message": "Detection saved successfully",
-        "id": str(result.inserted_id),
-        "detection": detection
+        "id": record["id"]
     }
 
-# Get all detection records
+
+# Get recent detection events
 @app.get("/detections")
 def get_detections():
 
-    records = list(detections_collection.find())
+    with get_connection() as conn:
+        total = conn.execute(
+            "SELECT COUNT(*) AS total FROM detection_events"
+        ).fetchone()["total"]
 
-    # Convert MongoDB ObjectId into string
-    for record in records:
-        record["_id"] = str(record["_id"])
+        records = conn.execute(
+            """
+            SELECT * FROM detection_events
+            ORDER BY detected_at DESC
+            LIMIT 100
+            """
+        ).fetchall()
 
     return {
-        "total_detections": len(records),
+        "total_detections": total,
         "records": records
     }
